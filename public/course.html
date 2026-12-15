@@ -251,7 +251,7 @@ footer button{background:none;border:0;color:var(--ink-soft);text-decoration:und
       <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="11" fill="var(--gold)"/><path d="M3 30h34" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M20 4v5M8 9l3 4M32 9l-3 4" stroke="var(--rose)" stroke-width="3" stroke-linecap="round"/></svg>
       Golden Hour UGC Academy
     </button>
-    <div class="top-actions"><button type="button" id="toolkitBtn">My Toolkit</button><button type="button" id="sizeBtn" aria-label="Text size">Aa</button><span class="progress-pill" id="progressPill">0 of 8 modules complete</span></div>
+    <div class="top-actions"><button type="button" id="roadmapBtn">🗺️ My Roadmap</button><button type="button" id="toolkitBtn">My Toolkit</button><button type="button" id="sizeBtn" aria-label="Text size">Aa</button><span class="progress-pill" id="progressPill">0 of 8 modules complete</span></div>
   </header>
   <div id="ownerSlot"></div>
   <main id="app"></main>
@@ -801,6 +801,7 @@ function render(){
   const v=S.view;
   if(v!=="toolkit")S.lastSpot=v;
   const tb=$("#toolkitBtn");if(tb)tb.textContent=v==="toolkit"?"← Back to course":"My Toolkit";
+  const rb=$("#roadmapBtn");if(rb){const onMap=!/^(m[1-8]|directory|certificate|welcome|toolkit|review|niche|deal)$/.test(v);rb.setAttribute("aria-current",onMap?"page":"false");rb.style.background=onMap?"var(--plum,#3A2240)":"";rb.style.color=onMap?"#fff":"";}
   if(/^m[1-8]$/.test(v)&&unlocked(+v.slice(1)))renderModule(+v.slice(1));
   else if(v==="directory"&&unlocked(8))renderDirectory();
   else if(v==="certificate"&&graduated())renderCertificate();
@@ -1666,6 +1667,7 @@ function confetti(){
 }
 
 $("#homeBtn").onclick=()=>go("map");
+$("#roadmapBtn").onclick=()=>go("map");
 $("#toolkitBtn").onclick=()=>S.view==="toolkit"?backToCourse():go("toolkit");
 $("#sizeBtn").onclick=()=>{S.zoom=((S.zoom||0)+1)%ZOOMS.length;save();applyZoom()};
 applyZoom();
