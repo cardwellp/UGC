@@ -799,17 +799,38 @@ function render(){
   stopPlayer();
   $("#progressPill").textContent=`${S.completed.length} of 8 modules complete`;
   const v=S.view;
+  if(v!=="toolkit")S.lastSpot=v;
+  const tb=$("#toolkitBtn");if(tb)tb.textContent=v==="toolkit"?"← Back to course":"My Toolkit";
   if(/^m[1-8]$/.test(v)&&unlocked(+v.slice(1)))renderModule(+v.slice(1));
   else if(v==="directory"&&unlocked(8))renderDirectory();
   else if(v==="certificate"&&graduated())renderCertificate();
   else if(v==="welcome")renderWelcome();
-  else if(v==="toolkit")renderToolkit();
+  else if(v==="toolkit"){renderToolkit();addBackBar();}
   else if(v==="review"&&reviewOpen())renderReview();
   else if(v==="niche"&&(S.welcomeDone||S.ownerUnlock))renderNiche();
   else if(v==="deal"&&dealOpen())renderDeal();
   else{S.view="map";renderMap()}
   renderNotebook();
   window.scrollTo(0,0);
+}
+
+
+/* ================= BACK TO WHERE YOU WERE ================= */
+function backSpotLabel(){
+  const v=S.lastSpot||"map";
+  if(/^m[1-8]$/.test(v)){const n=+v.slice(1),st=M(n),stage=(STAGES.find(x=>x[0]===st.stage)||[])[1];
+    return `Module ${n}: ${MODULES[n-1].title}`+(stage?` (${stage})`:"");}
+  return ({welcome:"Start Here",niche:"Your Golden Niche Quiz",deal:"From Pitch to Payday",review:"Your Personal Video Review",
+    directory:"the Opportunity Directory",certificate:"your certificate"})[v]||"your roadmap";
+}
+function backToCourse(){go(S.lastSpot||"map")}
+function addBackBar(){
+  const label=esc(backSpotLabel());
+  const bar=`<div class="backbar" style="position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:2px solid var(--gold,#E39B3D);border-radius:16px;padding:12px 16px;margin:0 0 18px;box-shadow:0 6px 18px rgba(58,34,64,.08)">
+    <button type="button" class="btn gold" data-back>← Back to my course</button><span class="muted">You were on <strong>${label}</strong>. We'll take you right back.</span></div>`;
+  const app=$("#app");app.insertAdjacentHTML("afterbegin",bar);
+  app.insertAdjacentHTML("beforeend",`<p style="margin-top:28px;text-align:center"><button type="button" class="btn gold" data-back>← Back to ${label}</button></p>`);
+  app.querySelectorAll("[data-back]").forEach(b=>b.onclick=backToCourse);
 }
 
 /* ================= ROADMAP ================= */
@@ -1645,7 +1666,7 @@ function confetti(){
 }
 
 $("#homeBtn").onclick=()=>go("map");
-$("#toolkitBtn").onclick=()=>go("toolkit");
+$("#toolkitBtn").onclick=()=>S.view==="toolkit"?backToCourse():go("toolkit");
 $("#sizeBtn").onclick=()=>{S.zoom=((S.zoom||0)+1)%ZOOMS.length;save();applyZoom()};
 applyZoom();
 let resetArmed=false;
