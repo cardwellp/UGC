@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opening your course… · Golden Hour UGC Academy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="/">Golden Hour UGC Academy</a></div>
+<div class="wrap" style="max-width:560px">
+  <div class="card" id="box"><h2 style="margin-top:0">Opening your course…</h2></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/sb.js"></script>
+<script>
+(async () => {
+  const box = document.getElementById('box');
+  const sb = await GH.ready;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return location.replace('/login');
+  const email = session.user.email;
+
+  const { data: course } = await sb.from('courses').select('id').eq('slug', GH.COURSE_SLUG).single();
+  const { data: enr } = await sb.from('enrollments').select('tier').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+
+  if (!enr) {
+    box.innerHTML = `<h2 style="margin-top:0">We don't see a purchase for ${email.replace(/</g,'&lt;')}</h2>
+      <p>If you just paid, wait a minute and <a href="/learn">refresh</a>. If you used a different email at checkout, <a href="#" id="out">sign in with that one</a>.</p>
+      <p><a class="btn" href="/">See the course options</a></p>`;
+    document.getElementById('out').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.replace('/login'); };
+    return;
+  }
+
+  // Load saved progress from the cloud into this device
+  try {
+    if (localStorage.getItem('gh-user') !== session.user.id) localStorage.removeItem('ghua-v2');
+    const { data: prog } = await sb.from('progress').select('state').eq('course_id', course.id).maybeSingle();
+    if (prog && prog.state && Object.keys(prog.state).length) localStorage.setItem('ghua-v2', JSON.stringify(prog.state));
+    localStorage.setItem('gh-user', session.user.id);
+    sessionStorage.setItem('gh-course', course.id);
+    sessionStorage.setItem('gh-tier', enr.tier);
+  } catch (e) {}
+  location.replace('/course');
+})().catch((e) => {
+  document.getElementById('box').innerHTML = '<h2>Something went wrong</h2><p>Please refresh the page. If it keeps happening, email support.</p>';
+  console.error(e);
+});
+</script>
+</body>
+</html>

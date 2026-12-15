@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Golden Hour UGC Academy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="/">Golden Hour UGC Academy</a></div>
+<div class="wrap" style="max-width:520px">
+  <div class="card">
+    <h1 style="margin-top:0">Welcome back</h1>
+    <p>No password to remember. Type the email you used when you bought the course and we'll send you a 6-digit code.</p>
+
+    <form id="step1">
+      <label for="email">Your email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <p><button class="btn" id="send">Email me a code</button></p>
+    </form>
+
+    <form id="step2" hidden>
+      <label for="code">The 6-digit code from your email</label>
+      <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <p><button class="btn gold" id="verify">Sign in</button></p>
+      <p class="muted">Didn't get it? Check your spam folder, or <a href="#" id="resend">send a new code</a>.</p>
+    </form>
+
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/sb.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+function say(t, ok){ const m=$('msg'); m.textContent=t; m.className='msg show'+(ok?' ok':''); }
+const pre = new URLSearchParams(location.search).get('email'); if (pre) $('email').value = pre;
+
+GH.ready.then(async (sb) => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) location.replace('/learn');
+}).catch(() => say('Sign-in is not set up yet.'));
+
+async function sendCode(){
+  const sb = await GH.ready;
+  const email = $('email').value.trim();
+  $('send').disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  $('send').disabled = false;
+  if (error) return say('We could not send the code: ' + error.message);
+  $('step1').hidden = true; $('step2').hidden = false; $('code').focus();
+  say('Code sent to ' + email + '. It can take a minute to arrive.', true);
+}
+$('step1').addEventListener('submit', (e) => { e.preventDefault(); sendCode(); });
+$('resend').addEventListener('click', (e) => { e.preventDefault(); $('step2').hidden = true; $('step1').hidden = false; sendCode(); });
+$('step2').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const sb = await GH.ready;
+  $('verify').disabled = true;
+  const { error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+  $('verify').disabled = false;
+  if (error) return say("That code didn't work. Codes expire after an hour. Try sending a new one.");
+  location.replace('/learn');
+});
+</script>
+</body>
+</html>

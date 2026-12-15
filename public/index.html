@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden Hour UGC Academy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="/">Golden Hour UGC Academy</a><a class="btn ghost" href="/login">Student sign in</a></div>
+<div class="wrap">
+  <h1>Get paid to make videos about products you already love.</h1>
+  <p>A gentle, step-by-step course for beginners 45–75. Eight short modules, each with a video, an example to study and one small task. No dancing, no tech headaches.</p>
+
+  <div class="tiers">
+    <div class="card tier">
+      <h3>Essentials</h3>
+      <div class="price">$197</div>
+      <ul>
+        <li>All 8 modules with animated videos</li>
+        <li>Golden Niche Quiz</li>
+        <li>Opportunity Directory of brands</li>
+        <li>Creator Notebook + self-check rubric</li>
+        <li>Certificate of completion</li>
+      </ul>
+      <button class="btn" onclick="buy('essentials',this)">Start with Essentials</button>
+    </div>
+    <div class="card tier best">
+      <span class="tag">Most popular</span>
+      <h3>Complete</h3>
+      <div class="price">$497</div>
+      <ul>
+        <li>Everything in Essentials</li>
+        <li>Personal Video Review from Patricia</li>
+        <li>Bonus: From Pitch to Payday</li>
+        <li>Full Toolkit: 54 hooks + 19 templates</li>
+        <li>90 days in the Golden Hour Circle</li>
+      </ul>
+      <button class="btn gold" onclick="buy('complete',this)">Get Complete</button>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:28px">Already bought? <a href="/login">Sign in here</a>. No password needed. We email you a 6-digit code.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/sb.js"></script>
+<script>
+  GH.avatar(); // remembers which Instagram avatar sent this visitor
+  function buy(p, el){ el.disabled = true; el.textContent = 'One moment…'; GH.checkout(p).finally(()=>{ el.disabled=false; el.textContent = p==='complete'?'Get Complete':'Start with Essentials'; }); }
+</script>
+</body>
+</html>
