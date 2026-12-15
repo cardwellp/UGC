@@ -801,7 +801,7 @@ function render(){
   const v=S.view;
   if(v!=="toolkit")S.lastSpot=v;
   const tb=$("#toolkitBtn");if(tb)tb.textContent=v==="toolkit"?"← Back to course":"My Toolkit";
-  const rb=$("#roadmapBtn");if(rb){const onMap=!/^(m[1-8]|directory|certificate|welcome|toolkit|review|niche|deal)$/.test(v);rb.setAttribute("aria-current",onMap?"page":"false");rb.style.background=onMap?"var(--plum,#3A2240)":"";rb.style.color=onMap?"#fff":"";}
+  const rb=$("#roadmapBtn");if(rb){const onMap=!/^(m[1-8]|directory|certificate|welcome|toolkit|review|niche|deal)$/.test(v);rb.setAttribute("aria-current",onMap?"page":"false");}
   if(/^m[1-8]$/.test(v)&&unlocked(+v.slice(1)))renderModule(+v.slice(1));
   else if(v==="directory"&&unlocked(8))renderDirectory();
   else if(v==="certificate"&&graduated())renderCertificate();
