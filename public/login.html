@@ -12,16 +12,17 @@
 <div class="wrap" style="max-width:520px">
   <div class="card">
     <h1 style="margin-top:0">Welcome back</h1>
-    <p>No password to remember. Type the email you used when you bought the course and we'll send you a 6-digit code.</p>
+    <p>No password to remember. Type the email you used when you bought the course and we'll email you a sign-in link (or a 6-digit code).</p>
 
     <form id="step1">
       <label for="email">Your email</label>
       <input id="email" type="email" autocomplete="email" required>
-      <p><button class="btn" id="send">Email me a code</button></p>
+      <p><button class="btn" id="send">Email me a sign-in link</button></p>
     </form>
 
     <form id="step2" hidden>
-      <label for="code">The 6-digit code from your email</label>
+      <p><strong>Check your email and click the sign-in link.</strong> If your email shows a 6-digit code instead, type it here:</p>
+      <label for="code">6-digit code</label>
       <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
       <p><button class="btn gold" id="verify">Sign in</button></p>
       <p class="muted">Didn't get it? Check your spam folder, or <a href="#" id="resend">send a new code</a>.</p>
@@ -40,17 +41,18 @@ const pre = new URLSearchParams(location.search).get('email'); if (pre) $('email
 GH.ready.then(async (sb) => {
   const { data } = await sb.auth.getSession();
   if (data.session) location.replace('/learn');
+  sb.auth.onAuthStateChange((ev, session) => { if (session) location.replace('/learn'); });
 }).catch(() => say('Sign-in is not set up yet.'));
 
 async function sendCode(){
   const sb = await GH.ready;
   const email = $('email').value.trim();
   $('send').disabled = true;
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/login' } });
   $('send').disabled = false;
   if (error) return say('We could not send the code: ' + error.message);
   $('step1').hidden = true; $('step2').hidden = false; $('code').focus();
-  say('Code sent to ' + email + '. It can take a minute to arrive.', true);
+  say('Sent to ' + email + '. It can take a minute to arrive.', true);
 }
 $('step1').addEventListener('submit', (e) => { e.preventDefault(); sendCode(); });
 $('resend').addEventListener('click', (e) => { e.preventDefault(); $('step2').hidden = true; $('step1').hidden = false; sendCode(); });
