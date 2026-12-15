@@ -124,6 +124,15 @@ create policy "owner avatars" on avatars for all
   with check (exists (select 1 from schools s where s.id = school_id and s.owner_id = auth.uid()));
 -- (Purchases are written only by the server using the secret key, which skips these rules.)
 
+
+-- ---------- Let the website's public and signed-in roles use these tables ----------
+grant usage on schema public to anon, authenticated;
+grant select on schools, courses, products to anon, authenticated;
+grant select on enrollments, orders to authenticated;
+grant select, insert, update on progress to authenticated;
+grant select, insert, update, delete on avatars to authenticated;
+grant all on all tables in schema public to service_role;
+
 -- ---------- School #1: Golden Hour UGC Academy ----------
 insert into schools (slug, name) values ('golden-hour', 'Golden Hour UGC Academy')
   on conflict (slug) do nothing;

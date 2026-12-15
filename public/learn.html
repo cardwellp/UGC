@@ -22,8 +22,10 @@
   if (!session) return location.replace('/login');
   const email = session.user.email;
 
-  const { data: course } = await sb.from('courses').select('id').eq('slug', GH.COURSE_SLUG).single();
-  const { data: enr } = await sb.from('enrollments').select('tier').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+  const { data: course, error: cErr } = await sb.from('courses').select('id').eq('slug', GH.COURSE_SLUG).single();
+  if (cErr) throw cErr;
+  const { data: enr, error: eErr } = await sb.from('enrollments').select('tier').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+  if (eErr) throw eErr;
 
   if (!enr) {
     box.innerHTML = `<h2 style="margin-top:0">We don't see a purchase for ${email.replace(/</g,'&lt;')}</h2>
@@ -44,7 +46,8 @@
   } catch (e) {}
   location.replace('/course');
 })().catch((e) => {
-  document.getElementById('box').innerHTML = '<h2>Something went wrong</h2><p>Please refresh the page. If it keeps happening, email support.</p>';
+  const detail = String((e && (e.message || e.details || e.hint)) || e).replace(/</g,'&lt;');
+  document.getElementById('box').innerHTML = '<h2>Something went wrong</h2><p>Please refresh the page. If it keeps happening, email support.</p><p class="muted" style="font-size:.8rem">Details: ' + detail + '</p>';
   console.error(e);
 });
 </script>
