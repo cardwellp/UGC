@@ -39,9 +39,18 @@ function say(t, ok){ const m=$('msg'); m.textContent=t; m.className='msg show'+(
 const pre = new URLSearchParams(location.search).get('email'); if (pre) $('email').value = pre;
 
 GH.ready.then(async (sb) => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('fresh')) await sb.auth.signOut();          // coming from checkout: start clean
   const { data } = await sb.auth.getSession();
-  if (data.session) location.replace('/learn');
-  sb.auth.onAuthStateChange((ev, session) => { if (session) location.replace('/learn'); });
+  if (data.session && !qs.has('fresh')) {
+    const who = data.session.user.email.replace(/</g,'&lt;');
+    document.getElementById('step1').hidden = true;
+    const m = document.getElementById('msg');
+    m.className = 'msg show ok';
+    m.innerHTML = `You're signed in as <strong>${who}</strong>.<br><br><a class="btn gold" href="/learn">Continue to my course</a> <a class="btn ghost" href="#" id="switch" style="margin-top:8px">Use a different email</a>`;
+    document.getElementById('switch').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.replace('/login'); };
+  }
+  sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session) location.replace('/learn'); });
 }).catch(() => say('Sign-in is not set up yet.'));
 
 async function sendCode(){

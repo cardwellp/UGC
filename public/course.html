@@ -813,6 +813,7 @@ function render(){
   else{S.view="map";renderMap()}
   renderNotebook();
   try{setupFeedback()}catch(e){}
+  try{setupAccount()}catch(e){}
   window.scrollTo(0,0);
 }
 
@@ -870,6 +871,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-upgrade]")
 function renderToolkitLocked(){
   $("#app").innerHTML=`<p class="eyebrow">My Toolkit</p><h2>Templates & Swipe File</h2>`+
    upgradeCard("My full Toolkit","The templates you need for each task are right inside your lessons. The full Toolkit gathers all 54 hooks and 19 ready-to-copy documents in one place, and it's part of Complete.");
+}
+
+
+/* ================= SIGNED-IN BAR (who am I + sign out) ================= */
+function setupAccount(){
+  if(document.getElementById("acctBar"))return;
+  document.getElementById("app").insertAdjacentHTML("afterend",`<p id="acctBar" class="muted" style="text-align:center;margin:40px 0 90px;font-size:.9rem"></p>`);
+  GH.ready.then(async sb=>{const {data:{session}}=await sb.auth.getSession();if(!session)return;
+    const bar=document.getElementById("acctBar");
+    bar.innerHTML=`Signed in as <strong>${esc(session.user.email)}</strong>${TIER==="complete"?" · Complete":" · Essentials"} · <a href="#" id="signOut">Sign out</a>`;
+    document.getElementById("signOut").onclick=async e=>{e.preventDefault();await sb.auth.signOut();sessionStorage.clear();location.replace("/login")};
+  }).catch(()=>{});
 }
 
 /* ================= REVIEWER FEEDBACK ================= */
