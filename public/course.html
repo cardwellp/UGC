@@ -276,7 +276,7 @@ const AMAZON_TAG = "mywebsi0a51cb-20";
 const TELEPROMPTER_LINK = "https://app.teleprompter.com/referral/IE2A61";
 /* Link to your community sign-up page, once it exists. */
 const CIRCLE_LINK = "";
-/* Monthly price for the Circle after the free 30 days, e.g. "$19/month". Leave blank to hide. */
+/* Monthly price for the Circle membership, e.g. "$27/month". Leave blank to hide. */
 const CIRCLE_PRICE = "";
 /* Email for student questions, shown in Start Here. */
 const SUPPORT_EMAIL = "";
@@ -806,10 +806,10 @@ function render(){
   else if(v==="directory"&&unlocked(8))renderDirectory();
   else if(v==="certificate"&&graduated())renderCertificate();
   else if(v==="welcome")renderWelcome();
-  else if(v==="toolkit"){renderToolkit();addBackBar();}
+  else if(v==="toolkit"){if(isComplete())renderToolkit();else renderToolkitLocked();addBackBar();}
   else if(v==="review"&&reviewOpen())renderReview();
   else if(v==="niche"&&(S.welcomeDone||S.ownerUnlock))renderNiche();
-  else if(v==="deal"&&dealOpen())renderDeal();
+  else if(v==="deal"&&dealOpen()){if(isComplete())renderDeal();else $("#app").innerHTML=upgradeCard("From Pitch to Payday","The 10 steps of a real brand deal, from the first email to getting paid, with ready-to-copy emails for each stage. This bonus lesson is part of Complete.");}
   else{S.view="map";renderMap()}
   renderNotebook();
   try{setupFeedback()}catch(e){}
@@ -835,6 +835,42 @@ function addBackBar(){
   app.querySelectorAll("[data-back]").forEach(b=>b.onclick=backToCourse);
 }
 
+
+
+/* ================= TIERS: ESSENTIALS vs COMPLETE ================= */
+const TIER=sessionStorage.getItem("gh-tier")||"essentials";
+function isComplete(){return TIER==="complete"||!!S.ownerUnlock}
+function upgradeCard(title,intro){
+  return `<div class="panel upgrade-card" style="border:2px solid var(--gold,#E39B3D)"><div><span class="eyebrow">Part of the Complete program</span><h2>${title}</h2>
+   <p class="muted" style="max-width:40em">${intro}</p></div>
+   <h3>Upgrading to Complete adds:</h3>
+   <ul class="lessons" style="color:var(--ink)">
+    <li><strong>Your Personal Video Review:</strong> send me one of your videos and get my personal feedback, using the 8 things brands look for.</li>
+    <li><strong>From Pitch to Payday:</strong> the 10 steps of a real brand deal, with ready-to-copy emails for every stage.</li>
+    <li><strong>My full Toolkit:</strong> 54 hook ideas and 19 ready-to-copy scripts, emails, a rate card, an invoice and more.</li></ul>
+   <p>You've already paid for Essentials, so you only pay the difference: <strong>$300</strong>, one time. Everything you've done so far stays saved.</p>
+   <div class="row"><button class="btn gold" type="button" data-upgrade>Upgrade to Complete for $300</button><button class="btn ghost" type="button" data-view="map">Back to my roadmap</button></div>
+   <p class="muted" data-upmsg role="status"></p></div>`;
+}
+async function startUpgrade(btn){
+  const msg=btn.closest(".upgrade-card")?.querySelector("[data-upmsg]");
+  btn.disabled=true;btn.textContent="One moment…";
+  try{
+    const sb=await GH.ready;const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({product:"upgrade",email:session&&session.user.email})});
+    const j=await r.json();
+    if(j.url){location.href=j.url;return}
+    throw new Error(j.error||"no url");
+  }catch(e){console.error(e);btn.disabled=false;btn.textContent="Upgrade to Complete for $300";
+    if(msg)msg.textContent="Sorry, the upgrade page didn't open. Please try again in a minute.";}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-upgrade]");if(b){e.preventDefault();startUpgrade(b)}
+  const v=e.target.closest(".upgrade-card [data-view]");if(v){e.preventDefault();go(v.dataset.view)}});
+function renderToolkitLocked(){
+  $("#app").innerHTML=`<p class="eyebrow">My Toolkit</p><h2>Templates & Swipe File</h2>`+
+   upgradeCard("My full Toolkit","The templates you need for each task are right inside your lessons. The full Toolkit gathers all 54 hooks and 19 ready-to-copy documents in one place, and it's part of Complete.");
+}
 
 /* ================= REVIEWER FEEDBACK ================= */
 function placeLabel(v){
@@ -901,7 +937,7 @@ function renderMap(){
     <div class="row"><button class="btn gold" id="continueBtn">${startLabel}</button></div></div>${ART.hero}</section>
   <h2>Your roadmap</h2>
   <ol class="trail"><li class="stop ${here===0?"here":"done"}">${here===0?`<span class="here-pin">You are here</span>`:""}<div class="marker" aria-hidden="true">${here===0?"☀":"✓"}</div>
-      <div class="card"><span class="eyebrow">Start here</span><h3>Welcome to the Academy</h3><p class="muted">How the course works, helpful tips, and what's included: a personal video review and 30 days of the Golden Hour Circle, free.</p>
+      <div class="card"><span class="eyebrow">Start here</span><h3>Welcome to the Academy</h3><p class="muted">How the course works, helpful tips, and what's included${isComplete()?", including your personal video review":""}.</p>
       ${here===0?`<span class="chip here">You are here</span>`:`<span class="chip done">✓ Done</span>`}<div class="row"><button class="btn ${here===0?"gold":"ghost"}" data-view="welcome">${here===0?"Begin":"Read again"}</button></div></div></li>${nicheStop()}${MODULES.map(m=>{
     const isDone=S.completed.includes(m.n),isHere=m.n===here,open=unlocked(m.n);
     const cls=isDone?"done":isHere?"here":open?"":"locked";
@@ -914,7 +950,7 @@ function renderMap(){
        ${open?`<div class="row"><button class="btn ${isHere?"gold":"ghost"}" data-view="m${m.n}">${isDone?"Review module":isHere?"Begin":"Open"}</button>${extra}</div>`:""}</div></li>${m.n===4?reviewStop():""}${m.n===7?dealStop():""}`}).join("")}
     <li class="stop ${graduated()?"here":""}">${graduated()?`<span class="here-pin">You did it!</span>`:""}<div class="marker" aria-hidden="true">♥</div>
       <div class="card"><span class="eyebrow">Your community</span><h3>The Golden Hour Circle</h3>
-      <p class="muted">Accountability partners, weekly practice prompts, live coaching and new gig leads. <strong>Your first 30 days are free with the course.</strong>${CIRCLE_PRICE?` After that it's ${esc(CIRCLE_PRICE)}; cancel any time.`:""} Join whenever you're ready.</p>
+      <p class="muted">Accountability partners, weekly practice prompts, live coaching and new gig leads. A monthly membership, opening soon.${CIRCLE_PRICE?` It's ${esc(CIRCLE_PRICE)}, and you can cancel any time.`:""}</p>
       <div class="row">${graduated()?`<button class="btn gold" data-view="certificate">View my certificate</button>`:""}${circleBtn()}</div></div></li>
   </ol>`;
   $("#continueBtn").onclick=()=>go(here===0?"welcome":here>8?"certificate":"m"+here);
@@ -922,8 +958,8 @@ function renderMap(){
 }
 function reviewStop(){const open=reviewOpen(),R=S.review||{};const sent=R.submitted;
   return `<li class="stop special ${open?"":"locked"}"><div class="marker" aria-hidden="true">${sent?"✓":"▶"}</div>
-   <div class="card"><span class="eyebrow">Included with your course</span><h3>Your Personal Video Review</h3>
-   <p class="muted">Send me one of your videos and get personal feedback using the 8 things brands look for.</p>
+   <div class="card"><span class="eyebrow">${isComplete()?"Included with your course":"Self-check"}</span><h3>${isComplete()?"Your Personal Video Review":"Your Video Self-Check"}</h3>
+   <p class="muted">${isComplete()?"Send me one of your videos and get personal feedback using the 8 things brands look for.":"Score one of your own videos using the 8 things brands look for. Personal feedback from me is part of Complete."}</p>
    ${sent?`<span class="chip done">✓ Sent ${esc(R.date||"")}</span>`:open?`<span class="chip">Open now</span>`:`<span class="chip">🔒 Opens after Module 4</span>`}
    ${open?`<div class="row"><button class="btn ${sent?"ghost":"gold"}" data-view="review">${sent?"See my review steps":"Start my review"}</button></div>`:""}</div></li>`}
 function circleBtn(){return CIRCLE_LINK?`<a class="btn ghost" href="${esc(CIRCLE_LINK)}" target="_blank" rel="noopener">Join the Circle ↗</a>`:`<span class="chip">Circle doors opening soon</span>`}
@@ -1183,7 +1219,7 @@ function renderCertificate(){
    <h2>Certified UGC Creator</h2><p class="muted">${esc(S.certDate||"")}</p>
    <p class="source">Tip: take a screenshot to share it with family and friends, or add it to your portfolio!</p></div>
    <div class="panel" style="margin-top:22px"><h2>What's next?</h2>
-    <p>Join the <strong>Golden Hour Circle</strong> for an accountability partner, weekly practice, live coaching and fresh gig leads.</p>
+    <p>Coming soon: the <strong>Golden Hour Circle</strong>, a monthly membership with an accountability partner, weekly practice, live coaching and fresh gig leads.</p>
     <div class="row">${circleBtn()}<button class="btn ghost" id="toDir2">Open the Directory</button><button class="btn ghost" id="toMap2">Back to my roadmap</button></div></div>`;
   $("#toDir2").onclick=()=>go("directory");$("#toMap2").onclick=()=>go("map");
 }
@@ -1435,15 +1471,17 @@ function renderWelcome(){
    <h3>Helpful tips</h3>
    <ul class="lessons" style="color:var(--ink)">
     <li><strong>Make the words bigger</strong> any time with the <strong>Aa</strong> button at the top of the page.</li>
-    <li><strong>Your progress saves automatically</strong> on this device and browser. Use the same device each time so nothing gets lost.</li>
+    <li><strong>Your progress saves automatically</strong> to your account, so you can switch between your phone, tablet and computer.</li>
     <li><strong>Recording a video:</strong> use your phone's regular camera app, then tap the "Add your video" button in the task and pick it from your photos.</li>
     <li><strong>Not sure what to make videos about?</strong> Take the 2-minute <strong>Golden Niche Quiz</strong> on your roadmap. It suggests the kinds of brands you're a natural fit for.</li>
-    <li><strong>Your Toolkit</strong> (button at the top) holds 50+ hook ideas plus ready-to-copy scripts, emails, a rate card, an invoice and more.</li>
+    <li>${isComplete()?`<strong>Your Toolkit</strong> (button at the top) holds 50+ hook ideas plus ready-to-copy scripts, emails, a rate card, an invoice and more.`:`<strong>Templates you need</strong> for each task are right inside your lessons. The full Toolkit of 54 hooks and 19 documents is part of Complete.`}</li>
     <li><strong>Stuck?</strong> ${SUPPORT_EMAIL?`Email me at <strong class="sel">${esc(SUPPORT_EMAIL)}</strong> and I'll help.`:`Help by email is coming soon.`}</li>
    </ul>
    <h3>Included with your course</h3>
-   <div class="compare"><div><h4>A personal video review</h4><p>After Module 4, send me one of your videos. I'll review it with the same rubric brands use, and send you personal feedback.</p></div>
-   <div><h4>30 days of the Golden Hour Circle, free</h4><p>Our community for accountability partners, weekly practice, live coaching and gig leads.${CIRCLE_PRICE?` After 30 days it's ${esc(CIRCLE_PRICE)}, and you can cancel any time.`:""}</p></div></div>
+   ${isComplete()?`<div class="compare"><div><h4>A personal video review</h4><p>After Module 4, send me one of your videos. I'll review it with the same rubric brands use, and send you personal feedback.</p></div>
+   <div><h4>Bonus: From Pitch to Payday</h4><p>After Module 7, walk through the 10 steps of a real brand deal, with ready-to-copy emails for every stage.</p></div></div>`
+   :`<div class="compare"><div><h4>All 8 modules and your certificate</h4><p>Every lesson, video and task, plus the Golden Niche Quiz, the Opportunity Directory and your Creator Notebook.</p></div>
+   <div><h4>A video self-check</h4><p>After Module 4, score your own video with the same 8-point rubric brands use. Want my personal feedback too? You can upgrade to Complete any time for $300.</p></div></div>`}
    <div class="row"><button class="btn gold" id="welcomeGo">${S.welcomeDone?"Back to my roadmap":"I'm ready, open Module 1 →"}</button>${circleBtn()}</div>
   </div>`;
   $("#welcomeGo").onclick=()=>{const first=!S.welcomeDone;S.welcomeDone=true;save();go(first?"m1":"map")};
@@ -1482,6 +1520,8 @@ function renderReview(){
       ${RUBRIC.map(r=>`<fieldset><legend>${r.name}: <span class="muted" style="font-weight:400">${r.q}</span></legend>${r.lv.map((x,i)=>`<label class="opt"><input type="radio" name="rv_${r.k}" value="${i+1}" ${R.scores[r.k]===i+1?"checked":""}><span><strong>${LV[i]}:</strong> ${x}</span></label>`).join("")}</fieldset>`).join("")}
       <div id="rvResult">${all?rvResultHtml(t):`<p class="muted">Pick one for each of the 8 areas to see your result.</p>`}</div>
       <div class="row" style="justify-content:space-between"><button class="btn ghost" data-rgo="1">← The rubric</button><button class="btn gold" data-rgo="3" ${all?"":"disabled"} id="rvNext">Next: send your video →</button></div></div>`;
+  }else if(!isComplete()){
+    body=upgradeCard("Your Personal Video Review","Great work scoring your own video! Getting my personal feedback on it is part of the Complete program.");
   }else if(IN_LMS){
     const t=RUBRIC.reduce((a,r)=>a+(R.scores[r.k]||0),0);
     body=`<div class="panel"><div><span class="eyebrow">Send your video</span><h2>Three easy steps</h2></div>
@@ -1513,11 +1553,12 @@ function renderReview(){
       <div class="owner-note"><strong>Send it to:</strong> ${REVIEW_EMAIL?`<span class="sel">${esc(REVIEW_EMAIL)}</span>`:"(review email coming soon)"}<br>Paste your submission into a new email and press send. ${REVIEW_EMAIL?`<a href="mailto:${esc(REVIEW_EMAIL)}?subject=${encodeURIComponent("My Golden Hour video review")}">Open my email app</a> (if it doesn't open, just copy the address above).`:""}</div>
       <div class="row" style="justify-content:space-between"><button class="btn ghost" data-rgo="2">← My self-check</button><button class="btn ${R.submitted?"ghost":"gold"}" id="rvDone">${R.submitted?"Back to my roadmap":"I've sent it ✓"}</button></div></div>`;
   }
-  $("#app").innerHTML=`<p class="eyebrow">Included with your course</p><h2>Your Personal Video Review</h2><p class="muted" style="margin-top:6px">Send me one video and get personal feedback using the same things brands look for.</p>${nav}${body}`;
+  $("#app").innerHTML=isComplete()?`<p class="eyebrow">Included with your course</p><h2>Your Personal Video Review</h2><p class="muted" style="margin-top:6px">Send me one video and get personal feedback using the same things brands look for.</p>${nav}${body}`:`<p class="eyebrow">Self-check</p><h2>Your Video Self-Check</h2><p class="muted" style="margin-top:6px">Score one of your own videos using the same things brands look for.</p>${nav.replace("Send your video","Get my feedback")}${body}`;
   document.querySelectorAll("[data-rstep],[data-rgo]").forEach(b=>b.onclick=()=>{const n=+(b.dataset.rstep||b.dataset.rgo);if(n===3&&!RUBRIC.every(r=>R.scores[r.k]))return;R.step=n;save();renderReview();window.scrollTo(0,0)});
   if(R.step==2)$("#app").onchange=e=>{const t=e.target;if(t.name?.startsWith("rv_")){R.scores[t.name.slice(3)]=+t.value;save();
     const all=RUBRIC.every(r=>R.scores[r.k]),tot=RUBRIC.reduce((a,r)=>a+(R.scores[r.k]||0),0);if(all){$("#rvResult").innerHTML=rvResultHtml(tot);$("#rvNext").disabled=false}}};
-  if(R.step==3&&IN_LMS){$("#rvLmsDone").onclick=()=>{R.submitted=true;R.date=R.date||new Date().toLocaleDateString();save();go("map")}}
+  if(R.step==3&&!isComplete()){}
+  else if(R.step==3&&IN_LMS){$("#rvLmsDone").onclick=()=>{R.submitted=true;R.date=R.date||new Date().toLocaleDateString();save();go("map")}}
   else if(R.step==3){
     $("#app").oninput=e=>{const t=e.target;if(t.dataset.rf){R.fields[t.dataset.rf]=t.value;save()}};
     $("#rvCopy").onclick=async()=>{const f=R.fields,miss=[];if(!(f.name||"").trim())miss.push("your name");if(!/\S+@\S+\.\S+/.test(f.email||""))miss.push("your email");if(!/^https?:\/\/\S+\.\S+/.test((f.link||"").trim()))miss.push("your video link");
@@ -1690,8 +1731,8 @@ function dealStop(){const open=dealOpen(),D=S.deal,n=D?D.done.length:0;
   return `<li class="stop special ${open?"":"locked"}"><div class="marker" aria-hidden="true">${n===DEAL.length?"✓":"$"}</div>
    <div class="card"><span class="eyebrow">Bonus lesson</span><h3>From Pitch to Payday</h3>
    <p class="muted">The 10 steps of a real brand deal, from the first email to getting paid, with ready-to-copy emails for each stage.</p>
-   ${n===DEAL.length?`<span class="chip done">✓ Complete</span>`:open?`<span class="chip">${n?n+" of 10 steps":"Open now"}</span>`:`<span class="chip">🔒 Opens after Module 7</span>`}
-   ${open?`<div class="row"><button class="btn ${n===DEAL.length?"ghost":"gold"}" data-view="deal">${n?"Continue":"Start the lesson"}</button></div>`:""}</div></li>`}
+   ${!isComplete()?`<span class="chip">✨ Part of Complete</span>`:n===DEAL.length?`<span class="chip done">✓ Complete</span>`:open?`<span class="chip">${n?n+" of 10 steps":"Open now"}</span>`:`<span class="chip">🔒 Opens after Module 7</span>`}
+   ${!isComplete()?`<div class="row"><button class="btn ghost" data-view="deal">See how to unlock it</button></div>`:open?`<div class="row"><button class="btn ${n===DEAL.length?"ghost":"gold"}" data-view="deal">${n?"Continue":"Start the lesson"}</button></div>`:""}</div></li>`}
 
 /* ================= TEXT SIZE ================= */
 const ZOOMS=[1,1.15,1.3];

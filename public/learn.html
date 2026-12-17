@@ -24,8 +24,16 @@
 
   const { data: course, error: cErr } = await sb.from('courses').select('id').eq('slug', GH.COURSE_SLUG).single();
   if (cErr) throw cErr;
-  const { data: enr, error: eErr } = await sb.from('enrollments').select('tier, avatar_code').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+  const getEnr = () => sb.from('enrollments').select('tier, avatar_code').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+  let { data: enr, error: eErr } = await getEnr();
   if (eErr) throw eErr;
+  if (new URLSearchParams(location.search).has('upgraded')) {
+    box.innerHTML = '<h2 style="margin-top:0">Unlocking your upgrade… 🎉</h2><p>This only takes a moment.</p>';
+    for (let i = 0; i < 10 && (!enr || enr.tier !== 'complete'); i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      ({ data: enr } = await getEnr());
+    }
+  }
 
   if (!enr) {
     box.innerHTML = `<h2 style="margin-top:0">We don't see a purchase for ${email.replace(/</g,'&lt;')}</h2>
