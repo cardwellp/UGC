@@ -24,7 +24,7 @@
 
   const { data: course, error: cErr } = await sb.from('courses').select('id').eq('slug', GH.COURSE_SLUG).single();
   if (cErr) throw cErr;
-  const { data: enr, error: eErr } = await sb.from('enrollments').select('tier').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
+  const { data: enr, error: eErr } = await sb.from('enrollments').select('tier, avatar_code').eq('course_id', course.id).eq('email', email.toLowerCase()).maybeSingle();
   if (eErr) throw eErr;
 
   if (!enr) {
@@ -43,6 +43,7 @@
     localStorage.setItem('gh-user', session.user.id);
     sessionStorage.setItem('gh-course', course.id);
     sessionStorage.setItem('gh-tier', enr.tier);
+    sessionStorage.setItem('gh-role', enr.avatar_code || '');
   } catch (e) {}
   location.replace('/course');
 })().catch((e) => {

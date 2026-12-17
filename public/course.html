@@ -812,6 +812,7 @@ function render(){
   else if(v==="deal"&&dealOpen())renderDeal();
   else{S.view="map";renderMap()}
   renderNotebook();
+  try{setupFeedback()}catch(e){}
   window.scrollTo(0,0);
 }
 
@@ -832,6 +833,61 @@ function addBackBar(){
   const app=$("#app");app.insertAdjacentHTML("afterbegin",bar);
   app.insertAdjacentHTML("beforeend",`<p style="margin-top:28px;text-align:center"><button type="button" class="btn gold" data-back>← Back to ${label}</button></p>`);
   app.querySelectorAll("[data-back]").forEach(b=>b.onclick=backToCourse);
+}
+
+
+/* ================= REVIEWER FEEDBACK ================= */
+function placeLabel(v){
+  if(v==="toolkit")return "My Toolkit";
+  if(/^m[1-8]$/.test(v)){const n=+v.slice(1),st=M(n),stage=(STAGES.find(x=>x[0]===st.stage)||[])[1];
+    return `Module ${n}: ${MODULES[n-1].title}`+(stage?` (${stage})`:"");}
+  return ({welcome:"Start Here",niche:"Golden Niche Quiz",deal:"From Pitch to Payday",review:"Personal Video Review",
+    directory:"Opportunity Directory",certificate:"Certificate"})[v]||"My Roadmap";
+}
+function setupFeedback(){
+  const role=sessionStorage.getItem("gh-role")||"";
+  if(!["reviewer","owner"].includes(role)||document.getElementById("fbBtn"))return;
+  const css=`#fbBtn{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--plum,#3A2240);color:#fff;border:0;border-radius:999px;padding:14px 22px;font:700 1rem inherit;font-family:inherit;box-shadow:0 8px 24px rgba(58,34,64,.25);cursor:pointer;min-height:52px}
+  #fbWrap{position:fixed;inset:0;z-index:60;background:rgba(42,26,46,.45);display:none;align-items:flex-end;justify-content:center;padding:16px}
+  #fbWrap.open{display:flex}
+  #fbBox{background:#fff;border-radius:20px;max-width:520px;width:100%;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.2);margin-bottom:8vh}
+  #fbBox h3{margin:0 0 4px}#fbBox textarea{width:100%;min-height:130px;font:inherit;font-size:1.05rem;padding:12px;border:2px solid #d9c7cf;border-radius:12px;margin-top:10px}
+  #fbBox .fbre{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#fbBox .fbre button{border:2px solid #e6d6dc;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;min-height:44px}
+  #fbBox .fbre button[aria-pressed=true]{border-color:var(--gold,#E39B3D);background:#fdf1e2}
+  #fbBox .fbrow{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}#fbMsg{margin-top:10px;font-weight:700}`;
+  document.head.insertAdjacentHTML("beforeend",`<style>${css}</style>`);
+  document.body.insertAdjacentHTML("beforeend",`<button id="fbBtn" type="button">💬 Send feedback</button>
+   <div id="fbWrap" role="dialog" aria-modal="true" aria-labelledby="fbTitle"><div id="fbBox">
+    <h3 id="fbTitle">Send feedback</h3><p class="muted" id="fbWhere" style="margin:0"></p>
+    <div class="fbre" role="group" aria-label="Quick reaction">
+     <button type="button" data-r="love">😍 Love it</button><button type="button" data-r="ok">🙂 Okay</button><button type="button" data-r="confused">😕 Confusing</button><button type="button" data-r="problem">⚠️ Something's broken</button></div>
+    <label for="fbText" style="display:block;margin-top:14px;font-weight:700">What would you tell Patricia about this part?</label>
+    <textarea id="fbText" maxlength="4000" placeholder="Anything helps: what you liked, what confused you, what you'd change…"></textarea>
+    <div id="fbMsg" role="status"></div>
+    <div class="fbrow"><button type="button" class="btn ghost" id="fbCancel">Close</button><button type="button" class="btn gold" id="fbSend">Send</button></div>
+   </div></div>`);
+  const wrap=$("#fbWrap");let reaction="";
+  const open=()=>{reaction="";wrap.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed","false"));
+    $("#fbWhere").textContent="You're on: "+placeLabel(S.view);$("#fbMsg").textContent="";$("#fbText").value="";$("#fbSend").disabled=false;
+    wrap.classList.add("open");setTimeout(()=>$("#fbText").focus(),50)};
+  const close=()=>wrap.classList.remove("open");
+  $("#fbBtn").onclick=open;$("#fbCancel").onclick=close;
+  wrap.addEventListener("click",e=>{if(e.target===wrap)close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("open"))close()});
+  wrap.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{reaction=reaction===b.dataset.r?"":b.dataset.r;
+    wrap.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.r===reaction)))});
+  $("#fbSend").onclick=async()=>{
+    const message=$("#fbText").value.trim();
+    if(!message&&!reaction){$("#fbMsg").textContent="Type a note or tap a reaction first.";return}
+    $("#fbSend").disabled=true;$("#fbMsg").textContent="Sending…";
+    try{
+      const sb=await GH.ready;const {data:{session}}=await sb.auth.getSession();
+      const {error}=await sb.from("feedback").insert({course_id:sessionStorage.getItem("gh-course"),email:session&&session.user.email,
+        place:placeLabel(S.view),reaction,message:message||"("+reaction+")"});
+      if(error)throw error;
+      $("#fbMsg").textContent="Thank you! Patricia will see this. 💛";setTimeout(close,1600);
+    }catch(e){console.error(e);$("#fbSend").disabled=false;$("#fbMsg").textContent="Sorry, that didn't send. Please try again in a moment.";}
+  };
 }
 
 /* ================= ROADMAP ================= */
