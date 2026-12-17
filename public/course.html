@@ -885,7 +885,7 @@ function setupFeedback(){
       const {error}=await sb.from("feedback").insert({course_id:sessionStorage.getItem("gh-course"),email:session&&session.user.email,
         place:placeLabel(S.view),reaction,message:message||"("+reaction+")"});
       if(error)throw error;
-      $("#fbMsg").textContent="Thank you! Patricia will see this. 💛";setTimeout(close,1600);
+      $("#fbMsg").textContent="Thank you! Patricia will see this. 💛";setTimeout(close,4000);
     }catch(e){console.error(e);$("#fbSend").disabled=false;$("#fbMsg").textContent="Sorry, that didn't send. Please try again in a moment.";}
   };
 }
